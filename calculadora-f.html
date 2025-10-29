@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calculadora de Ahorro - Prueba</title>
+  <style>
+    :root{--accent:#007bff;--bg:#f5f8fb}
+    *{box-sizing:border-box}
+    body{font-family:Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:#222}
+    header{background:linear-gradient(90deg,var(--accent),#2b8cff);color:#fff;padding:14px 10px;text-align:center}
+    header h1{margin:0;font-size:1.3rem}
+    main{max-width:800px;margin:18px auto;padding:12px}
+    .calculadora{background:#fff;border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    .calculadora h2{color:var(--accent);margin-top:0}
+    .calc-box{display:flex;flex-direction:column;gap:10px}
+    .gasto{display:flex;gap:8px;align-items:center}
+    .gasto input[type="text"]{flex:1;padding:8px;border-radius:8px;border:1px solid #ccc}
+    .gasto input[type="number"]{width:140px;padding:8px;border-radius:8px;border:1px solid #ccc}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:var(--accent);color:#fff;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+    button.secondary{background:#6b7280}
+    .resultado{margin-top:12px;padding:12px;border-radius:10px;min-height:40px}
+    .resultado.good{background:#d4edda;border:1px solid #c3e6cb}
+    .resultado.warning{background:#fff3cd;border:1px solid #ffeeba}
+    .resultado.bad{background:#ffd6d6;border:1px solid #f5c6cb}
+    .small{font-size:0.9rem;color:#555;margin:0}
+    .hint{font-size:0.9rem;color:#333;margin:0 0 8px 0}
+    @media(min-width:900px){ main{padding:20px} .gasto input[type="number"]{width:160px} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Calculadora de Ahorro</h1>
+  </header>
+
+  <main>
+    <div class="calculadora" id="calculadora">
+      <h2>Calculadora de Ahorro con Lista de Gastos</h2>
+      <p class="hint">Ingresa tu ingreso mensual, añade los gastos por categoría y presiona <strong>Calcular Ahorro</strong>.</p>
+
+      <div class="calc-box">
+        <label class="small">💰 Ingreso mensual (Bs):</label>
+        <input id="ingreso" type="number" placeholder="Ej. 2500" />
+
+        <h3 style="margin:6px 0 0 0">💸 Tus gastos mensuales</h3>
+        <div id="gastos">
+          <!-- un gasto por defecto -->
+          <div class="gasto">
+            <input type="text" placeholder="Ej. Comida" class="gasto-nombre" />
+            <input type="number" placeholder="Monto (Bs)" class="gasto-monto" />
+            <button type="button" class="remove-btn" title="Eliminar gasto">✖</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="agregarGasto">+ Agregar gasto</button>
+          <button type="button" id="calcular">Calcular Ahorro</button>
+          <button type="button" id="limpiar" class="secondary">Limpiar</button>
+        </div>
+
+        <div id="resultado" class="resultado" aria-live="polite"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Esperar a que el DOM esté listo
+    window.addEventListener('DOMContentLoaded', function () {
+      const btnAgregar = document.getElementById('agregarGasto');
+      const btnCalcular = document.getElementById('calcular');
+      const btnLimpiar = document.getElementById('limpiar');
+      const gastosDiv = document.getElementById('gastos');
+      const resultado = document.getElementById('resultado');
+      const ingresoInput = document.getElementById('ingreso');
+
+      // Función que crea un nuevo campo de gasto (elemento DOM)
+      function crearGasto(nombre = '', monto = '') {
+        const div = document.createElement('div');
+        div.className = 'gasto';
+        div.innerHTML = ''
+          + '<input type="text" placeholder="Ej. Transporte" class="gasto-nombre" />'
+          + '<input type="number" placeholder="Monto (Bs)" class="gasto-monto" />'
+          + '<button type="button" class="remove-btn" title="Eliminar gasto">✖</button>';
+        // asignar valores si vienen
+        div.querySelector('.gasto-nombre').value = nombre;
+        div.querySelector('.gasto-monto').value = monto;
+        // botón eliminar
+        div.querySelector('.remove-btn').addEventListener('click', function () {
+          gastosDiv.removeChild(div);
+        });
+        return div;
+      }
+
+      // Agregar gasto inicial: si no hay ninguno, el archivo ya colocó uno en HTML
+      // Añadimos funcionalidad al botón eliminar del gasto inicial:
+      (function initRemoveButtons() {
+        gastosDiv.querySelectorAll('.remove-btn').forEach(btn => {
+          btn.addEventListener('click', function (e) {
+            const parent = e.target.closest('.gasto');
+            if (parent) gastosDiv.removeChild(parent);
+          });
+        });
+      })();
+
+      // Agregar nuevo gasto al presionar el botón
+      btnAgregar.addEventListener('click', function () {
+        const nuevo = crearGasto();
+        gastosDiv.appendChild(nuevo);
+        // enfocar el nuevo nombre para mejor UX
+        nuevo.querySelector('.gasto-nombre').focus();
+      });
+
+      // Limpiar todos los campos
+      btnLimpiar.addEventListener('click', function () {
+        ingresoInput.value = '';
+        // eliminar todos los gastos
+        gastosDiv.innerHTML = '';
+        // agregar un gasto vacío por defecto (mejor experiencia)
+        gastosDiv.appendChild(crearGasto());
+        resultado.innerHTML = '';
+        resultado.className = 'resultado';
+      });
+
+      // Lógica principal al calcular
+      btnCalcular.addEventListener('click', function () {
+        // leer ingreso
+        const ingreso = parseFloat(ingresoInput.value);
+        if (isNaN(ingreso) || ingreso <= 0) {
+          resultado.innerHTML = '<strong>⚠️ Ingresa un monto de ingreso válido (mayor a 0).</strong>';
+          resultado.className = 'resultado bad';
+          ingresoInput.focus();
+          return;
+        }
+
+        // leer gastos
+        const gastoItems = gastosDiv.querySelectorAll('.gasto');
+        let totalGastos = 0;
+        let detalle = '';
+        gastoItems.forEach(item => {
+          const nombre = (item.querySelector('.gasto-nombre').value || 'Sin nombre').trim();
+          const montoVal = parseFloat(item.querySelector('.gasto-monto').value);
+          const monto = isNaN(montoVal) ? 0 : montoVal;
+          totalGastos += monto;
+          detalle += `<li>${escapeHtml(nombre)}: ${monto.toFixed(2)} Bs</li>`;
+        });
+
+        const ahorro = ingreso - totalGastos;
+
+        // Mensajes y recomendaciones según resultado
+        if (ahorro < 0) {
+          resultado.innerHTML = ''
+            + '<h3>Resultado</h3>'
+            + '<p>💸 <strong>Estás gastando más de lo que ganas.</strong></p>'
+            + '<p>Recomendaciones:</p>'
+            + '<ul>'
+            + '<li>Revisa los gastos listados y elimina o reduce los que no son esenciales.</li>'
+            + '<li>Intenta priorizar gastos básicos (alimentación, transporte, salud) y reducir ocio temporalmente.</li>'
+            + '<li>Busca maneras de aumentar tus ingresos (trabajos extra, ventas, servicios).</li>'
+            + '</ul>'
+            + '<p>Detalle de gastos:</p>'
+            + `<ul>${detalle}</ul>`;
+          resultado.className = 'resultado bad';
+        } else if (Math.abs(ahorro) < 0.01) { // ahorro casi 0
+          resultado.innerHTML = ''
+            + '<h3>Resultado</h3>'
+            + '<p>⚠️ <strong>Estás gastando todo tu ingreso.</strong> Debes crear un margen para imprevistos.</p>'
+            + '<p>Recomendaciones:</p>'
+            + '<ul>'
+            + '<li>Intenta reducir gastos variables (comidas fuera, suscripciones innecesarias).</li>'
+            + '<li>Pon una meta pequeña de ahorro (ej. 5% del ingreso) y ajústala hasta llegar al 10%.</li>'
+            + '</ul>'
+            + '<p>Detalle de gastos:</p>'
+            + `<ul>${detalle}</ul>`;
+          resultado.className = 'resultado warning';
+        } else {
+          // ahorro positivo
+          let clase = 'resultado good';
+          let consejo = '';
+          const porcentajeAhorro = (ahorro / ingreso) * 100;
+
+          if (porcentajeAhorro < 10) {
+            consejo = '🟠 Buen comienzo, pero intenta aumentar tu ahorro hasta al menos el 10% de tu ingreso.';
+          } else if (porcentajeAhorro < 20) {
+            consejo = '🟢 Muy bien — ahorras un porcentaje saludable. Mantén la disciplina y revisa oportunidades de inversión segura.';
+          } else {
+            consejo = '🏆 Excelente — tu porcentaje de ahorro es alto. Considera diversificar ese ahorro en instrumentos seguros o inversión.';
+          }
+
+          resultado.innerHTML = ''
+            + '<h3>Resultado</h3>'
+            + `<p>✅ ¡Ahorras ${ahorro.toFixed(2)} Bs al mes! (${porcentajeAhorro.toFixed(1)}% de tu ingreso)</p>`
+            + `<p>${escapeHtml(consejo)}</p>`
+            + '<p>Detalle de gastos:</p>'
+            + `<ul>${detalle}</ul>`
+            + '<p>💡 Sugerencia: procura guardar al menos el 10% de tu ingreso en una cuenta de ahorro o instrumento seguro.</p>';
+          resultado.className = clase;
+        }
+
+        // desplazar hacia el resultado
+        resultado.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // función para escapar texto que venga del usuario (previene problemas si usan < o similares)
+      function escapeHtml(text) {
+        const map = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        };
+        return String(text).replace(/[&<>"']/g, function(m) { return map[m]; });
+      }
+    });
+  </script>
+</body>
+</html>

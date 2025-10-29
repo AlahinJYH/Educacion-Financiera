@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Calculadora de Ahorro - Tupiza (v2)</title>
+<style>
+  :root{
+    --bg: #f4f8fb;
+    --card: #ffffff;
+    --accent: #0b78d1;
+    --accent2: #ff7e5f;
+    --good: #d4edda;
+    --warn: #fff3cd;
+    --bad: #ffd6d6;
+    --muted: #6b7280;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg,var(--bg),#eef6ff);
+    color:#222;
+  }
+  header{
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    color:white;
+    padding:18px 12px;
+    text-align:center;
+    box-shadow:0 6px 18px rgba(0,0,0,0.08);
+  }
+  header h1{margin:0;font-size:1.3rem}
+  header p{margin:6px 0 0;font-size:.95rem;opacity:.95}
+
+  .wrap{
+    max-width:1100px;
+    margin:18px auto;
+    padding:12px;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:16px;
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:14px;
+    box-shadow:0 6px 18px rgba(16,24,40,0.06);
+  }
+
+  h2{margin:0 0 8px 0;color:var(--accent)}
+  .lead{color:var(--muted);margin:0 0 12px 0}
+
+  label{display:block;font-weight:600;margin-bottom:6px}
+  input[type="number"], input[type="text"], select {
+    width:100%;
+    padding:8px 10px;
+    border-radius:8px;
+    border:1px solid #d1d5db;
+    margin-bottom:8px;
+  }
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .field{flex:1;min-width:120px}
+
+  .btn {background:var(--accent); color:white; border:0; padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:700}
+  .btn.ghost {background:transparent;color:var(--accent);border:1px solid #d1d5db}
+  .btn.sec {background:#6b7280}
+
+  /* categorias list */
+  .cats {display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .cat-row {
+    display:grid;
+    grid-template-columns: 1.4fr 0.9fr 0.8fr 0.6fr 40px;
+    gap:8px;
+    align-items:center;
+    padding:8px;
+    border-radius:8px;
+    border:1px solid #eef2f7;
+    background:linear-gradient(90deg,#fff,#fbfdff);
+  }
+  .cat-row input[type="text"]{padding:8px}
+  .cat-row input[type="number"]{padding:8px}
+  .cat-row select{padding:8px}
+  .cat-row .remove{background:#ef4444;color:white;border:0;padding:6px;border-radius:6px;cursor:pointer}
+
+  .note{font-size:.9rem;color:var(--muted);margin-top:6px}
+
+  .progress {margin-top:12px;background:#e9f6ff;border-radius:12px;padding:8px}
+  .fill {height:18px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width .7s ease}
+
+  .result {margin-top:12px;padding:12px;border-radius:10px}
+  .result.good{background:var(--good);border-left:5px solid #28a745}
+  .result.warn{background:var(--warn);border-left:5px solid #ffc107}
+  .result.bad{background:var(--bad);border-left:5px solid #dc3545}
+
+  /* RIGHT column */
+  aside.card h3{margin-top:0;color:var(--accent)}
+  .saved-list {display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .saved-item {display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-radius:8px;border:1px solid #eef2f7;background:#fff}
+
+  footer{text-align:center;color:var(--muted);font-size:.9rem;margin:18px 0}
+
+  @media(max-width:980px){
+    .wrap{grid-template-columns:1fr;padding:10px}
+    .cat-row{grid-template-columns: 1fr 0.9fr 0.9fr 0.8fr 40px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Calculadora de Ahorro — Tupiza </h1>
+  <p>Inserta tus gastos por categoría (diarios o mensuales), fija una meta y guarda planes locales.</p>
+</header>
+
+<div class="wrap">
+  <!-- LEFT -->
+  <div class="card">
+    <h2>Crear / editar plan</h2>
+    <p class="lead">Agrega tus categorías de gasto. Para gastos diarios, elige "Diario" y define los días al mes.</p>
+
+    <label>Ingreso mensual (Bs)</label>
+    <input id="income" type="number" min="0" placeholder="Ej. 2500">
+
+    <div style="display:flex;gap:8px;margin:8px 0 0 0">
+      <button class="btn" id="fillTupiza">Rellenar valores típicos (Tupiza)</button>
+      <button class="btn ghost" id="resetCats">Reset categorías</button>
+      <button class="btn ghost" id="addCat">+ Añadir categoría</button>
+    </div>
+
+    <div class="note">Lista de categorías (edítalas, cámbialas a Diario/Mensual o elimínalas):</div>
+    <div class="cats" id="catsContainer" style="margin-top:10px"></div>
+
+    <div class="row" style="margin-top:12px">
+      <div class="field">
+        <label>Ahorro actual (Bs)</label>
+        <input id="currentSavings" type="number" min="0" placeholder="Ej. 500">
+      </div>
+      <div class="field">
+        <label>Meta total (Bs)</label>
+        <input id="goal" type="number" min="0" placeholder="Ej. 5000">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" id="calculateBtn">Calcular</button>
+      <button class="btn sec" id="saveBtn">Guardar plan</button>
+      <button class="btn ghost" id="clearBtn">Limpiar resultados</button>
+    </div>
+
+    <div class="progress" aria-hidden="true">
+      <div class="fill" id="progressFill"></div>
+    </div>
+
+    <div id="result" class="result" style="margin-top:12px">Resultados aparecerán aquí.</div>
+  </div>
+
+  <!-- RIGHT -->
+  <aside class="card">
+    <h3>Planes guardados (local)</h3>
+    <div class="note">Guarda distintos planes, cárgalos o elimínalos. Los datos quedan en este navegador.</div>
+    <div id="savedList" class="saved-list"></div>
+
+    <div style="margin-top:12px">
+      <h4 style="margin:8px 0 6px 0;color:var(--accent)">Consejos rápidos</h4>
+      <div class="note">
+        • Mototaxi = 2.50 Bs por viaje (si usas 2 viajes/día → =150 Bs/mes).<br>
+        • Almuerzo = 13–20 Bs (promedio 16 Bs → =480 Bs/mes si compras a diario).<br>
+        • Reduce gastos innecesarias para ahorrar.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  © 2025 — Educación Financiera Tupiza — Guardado local en el navegador
+</footer>
+
+<script>
+(function(){
+  // SELECTORES
+  const catsContainer = document.getElementById('catsContainer');
+  const fillTupizaBtn = document.getElementById('fillTupiza');
+  const resetCatsBtn = document.getElementById('resetCats');
+  const addCatBtn = document.getElementById('addCat');
+  const calculateBtn = document.getElementById('calculateBtn');
+  const saveBtn = document.getElementById('saveBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const incomeEl = document.getElementById('income');
+  const currentSavingsEl = document.getElementById('currentSavings');
+  const goalEl = document.getElementById('goal');
+  const resultDiv = document.getElementById('result');
+  const progressFill = document.getElementById('progressFill');
+  const savedList = document.getElementById('savedList');
+
+  const STORAGE_KEY = 'tupiza_plans_v2';
+
+  // Helper: escapar
+  function esc(s){ return String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+
+  // Crear fila de categoría (DOM) con parámetros
+  function createCatRow({name='', amount=0, mode='mensual', days=30} = {}){
+    const div = document.createElement('div');
+    div.className = 'cat-row';
+    div.innerHTML = `
+      <input type="text" class="cat-name" placeholder="Nombre (ej: Almuerzo)" value="${esc(name)}" />
+      <input type="number" class="cat-amt" min="0" step="0.01" value="${amount}" />
+      <select class="cat-mode">
+        <option value="mensual">Mensual</option>
+        <option value="diario">Diario</option>
+      </select>
+      <input type="number" class="cat-days" min="1" max="31" value="${days}" title="Días por mes" />
+      <button class="remove" title="Eliminar">✖</button>
+    `;
+    // set mode
+    const modeSel = div.querySelector('.cat-mode');
+    modeSel.value = (mode==='diario' ? 'diario' : 'mensual');
+    toggleDaysInput(div, modeSel.value);
+
+    // listeners
+    modeSel.addEventListener('change', ()=> toggleDaysInput(div, modeSel.value) );
+    div.querySelector('.remove').addEventListener('click', ()=> div.remove() );
+
+    return div;
+  }
+
+  // mostrar/ocultar input days segun tipo
+  function toggleDaysInput(row, mode){
+    const daysInput = row.querySelector('.cat-days');
+    if(mode === 'diario'){
+      daysInput.style.display = 'block';
+    } else {
+      daysInput.style.display = 'none';
+    }
+  }
+
+  // Render lista de categorías desde array simple
+  function renderCatsFromArray(arr){
+    catsContainer.innerHTML = '';
+    arr.forEach(c => catsContainer.appendChild(createCatRow(c)));
+  }
+
+  // Leer categorías del DOM -> array
+  function readCatsFromDOM(){
+    const rows = catsContainer.querySelectorAll('.cat-row');
+    const out = [];
+    rows.forEach(r => {
+      const name = r.querySelector('.cat-name').value.trim() || 'Sin nombre';
+      const amount = parseFloat(r.querySelector('.cat-amt').value) || 0;
+      const mode = r.querySelector('.cat-mode').value;
+      const days = parseInt(r.querySelector('.cat-days').value) || 30;
+      out.push({ name, amount, mode, days });
+    });
+    return out;
+  }
+
+  // Valores típicos Tupiza
+  const tupizaDefault = [
+    {name:'Alimentación (almuerzo diario)', amount:16, mode:'diario', days:30},
+    {name:'Transporte (mototaxi, 2 viajes/día)', amount:2.5, mode:'diario', days:60}, // usamos 60 'viajes' (2 por día); calc multiplies by days so special handling
+    {name:'Vivienda (renta/servicios)', amount:0, mode:'mensual', days:30},
+    {name:'Educación', amount:0, mode:'mensual', days:30},
+    {name:'Salud', amount:0, mode:'mensual', days:30},
+    {name:'Entretenimiento', amount:100, mode:'mensual', days:30},
+    {name:'Suscripciones', amount:50, mode:'mensual', days:30},
+    {name:'Compras impulsivas', amount:50, mode:'mensual', days:30},
+    {name:'Otros', amount:50, mode:'mensual', days:30}
+  ];
+
+  // Nota: para transporte definimos "amount" como 2.5 y mode diario, pero para viajes/dia distinta convención:
+  // We'll interpret mode diario: monthly = amount * (days) where days for transport we set as 60 to represent 2 trips/day * 30 days.
+  // UI shows days field so user can edit.
+
+  // Inicialización: render vacío con una fila por defecto
+  function init(){
+    renderCatsFromArray([{name:'Alimentación (almuerzo diario)', amount:16, mode:'diario', days:30}]);
+    loadSavedList();
+  }
+
+  // Botón añadir categoría
+  addCatBtn.addEventListener('click', ()=>{
+    catsContainer.appendChild(createCatRow({name:'Nueva categoría', amount:0, mode:'mensual', days:30}));
+    catsContainer.lastElementChild.querySelector('.cat-name').focus();
+  });
+
+  // Botón rellenar Tupiza
+  fillTupizaBtn.addEventListener('click', ()=>{
+    if(!confirm('¿Rellenar las categorías con valores típicos aproximados de Tupiza?')) return;
+    // Use tupizaDefault
+    renderCatsFromArray(tupizaDefault);
+    // For transport we set days to 30 but stored amount 5 (2 trips * 2.5). However here we used amount=2.5 and days=60.
+    // This is OK because monthly = amount * days. Keep this flexible for the user.
+  });
+
+  // Reset categories
+  resetCatsBtn.addEventListener('click', ()=>{
+    if(!confirm('¿Eliminar todas las categorías actuales?')) return;
+    catsContainer.innerHTML = '';
+  });
+
+  // Cálculo principal
+  calculateBtn.addEventListener('click', ()=>{
+    const income = parseFloat(incomeEl.value) || 0;
+    const currentSavings = parseFloat(currentSavingsEl.value) || 0;
+    const goal = parseFloat(goalEl.value) || 0;
+    const cats = readCatsFromDOM();
+
+    if (income <= 0){ alert('Ingresa un ingreso mensual válido (>0).'); incomeEl.focus(); return; }
+    if (goal <= 0){ alert('Ingresa una meta (monto) mayor que 0.'); goalEl.focus(); return; }
+
+    // calcular mensual por categoria
+    let totalMonthly = 0;
+    const details = [];
+    cats.forEach(c => {
+      let monthly = 0;
+      if (c.mode === 'mensual'){
+        monthly = c.amount;
+      } else {
+        // diario -> monthly = amount * days
+        monthly = c.amount * (c.days || 30);
+      }
+      totalMonthly += monthly;
+      details.push({name:c.name, monthly});
+    });
+
+    const monthlySaving = income - totalMonthly;
+    const remainingToGoal = Math.max(0, goal - currentSavings);
+    let monthsNeeded = monthlySaving > 0 ? Math.ceil(remainingToGoal / monthlySaving) : Infinity;
+    const savingPercent = income > 0 ? (Math.max(0, monthlySaving) / income) * 100 : 0;
+
+    // Construir resultado HTML
+    let html = '';
+    if (monthlySaving <= 0){
+      html += `<div class="result bad"><strong>💸 Estás gastando más o igual que tu ingreso.</strong>
+        <p class="note">Ingreso: <strong>${income.toFixed(2)} Bs</strong> — Gasto mensual total: <strong>${totalMonthly.toFixed(2)} Bs</strong>.</p>
+        <p>Recomendaciones inmediatas:</p><ul>
+          <li>Reduce gastos no esenciales (compras impulsivas, comidas fuera, suscripciones).</li>
+          <li>Revisa el gasto en alimentación (preparar comidas en casa) y transporte (compartir viaje cuando sea posible).</li>
+          <li>Considera aumentar ingresos mientras reduces gastos.</li>
+        </ul></div>`;
+    } else {
+      // if already reached
+      if (currentSavings >= goal){
+        html += `<div class="result good"><strong>🏁 Meta alcanzada</strong><p>Tu ahorro actual (${currentSavings.toFixed(2)} Bs) ya cubre la meta de ${goal.toFixed(2)} Bs.</p></div>`;
+      } else {
+        let cls = savingPercent >= 10 ? 'good' : (savingPercent >= 5 ? 'warn' : 'warn');
+        html += `<div class="result ${cls}">
+          <p><strong>✅ Ahorro mensual estimado:</strong> ${monthlySaving.toFixed(2)} Bs (${savingPercent.toFixed(1)}% del ingreso)</p>
+          <p><strong>Tiempo estimado para alcanzar la meta:</strong> ${monthsNeeded === Infinity ? '—' : monthsNeeded + ' meses'} (~${(monthsNeeded/12).toFixed(1)} años)</p>
+        </div>`;
+      }
+    }
+
+    // detalle por categoria
+    html += `<div style="margin-top:10px"><strong>Detalle de gastos (mensual):</strong><ul>`;
+    details.forEach(d => html += `<li>${esc(d.name)}: <strong>${d.monthly.toFixed(2)} Bs</strong></li>`);
+    html += `</ul><p class="note">Total gastos: <strong>${totalMonthly.toFixed(2)} Bs</strong></p></div>`;
+
+    // recomendaciones según porcentaje de ahorro
+    html += '<div style="margin-top:10px"><strong>Recomendaciones personalizadas:</strong>';
+    if (monthlySaving <= 0){
+      html += '<p class="note">Prioriza crear un margen positivo: reduce gastos no esenciales, ajusta la meta o busca ingresos adicionales.</p>';
+    } else {
+      if (savingPercent < 5){
+        html += `<p class="note">Tu ahorro es bajo (${savingPercent.toFixed(1)}% del ingreso). Sugerencias: reducir comidas fuera, limitar compras impulsivas y revisar suscripciones.</p>`;
+      } else if (savingPercent < 15){
+        html += `<p class="note">Estás en buen camino (${savingPercent.toFixed(1)}%). Sugerencias: automatiza el ahorro y busca optimizar gastos variables.</p>`;
+      } else {
+        html += `<p class="note">Muy bien (${savingPercent.toFixed(1)}%). Considera invertir parte del ahorro para hacerlo crecer.</p>`;
+      }
+    }
+    html += '</div>';
+
+    html += `<div style="margin-top:10px"><em class="note">Consejo:</em> revisa este plan cada mes y ajusta las categorías según cambios en tus gastos.</div>`;
+
+    resultDiv.innerHTML = html;
+
+    // progress bar - porcentaje de ahorro actual / goal
+    const curSavings = parseFloat(currentSavingsEl.value) || 0;
+    const progressPercent = goal > 0 ? Math.min(100, (curSavings / goal) * 100) : 0;
+    progressFill.style.width = progressPercent + '%';
+  });
+
+  // GUARDAR PLANES (historial)
+  function loadSavedList(){
+    savedList.innerHTML = '';
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    try{
+      const arr = JSON.parse(raw);
+      arr.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'saved-item';
+        div.innerHTML = `<div>
+            <strong>${esc(p.name)}</strong><div class="note">Guardado: ${new Date(p.date).toLocaleString()}</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn ghost load" data-idx="${idx}">Cargar</button>
+            <button class="btn sec del" data-idx="${idx}">Eliminar</button>
+          </div>`;
+        savedList.appendChild(div);
+      });
+      // attach listeners
+      savedList.querySelectorAll('.load').forEach(b => b.addEventListener('click', (e)=> {
+        const i = parseInt(e.target.dataset.idx);
+        loadPlanAtIndex(i);
+      }));
+      savedList.querySelectorAll('.del').forEach(b => b.addEventListener('click', (e)=> {
+        const i = parseInt(e.target.dataset.idx);
+        deletePlanAtIndex(i);
+      }));
+    }catch(err){ console.error(err) }
+  }
+
+  function savePlan(){
+    const name = prompt('Nombre para este plan (ej: "Plan verano 2025")');
+    if(!name) return;
+    const plan = {
+      name,
+      date: new Date().toISOString(),
+      income: parseFloat(incomeEl.value) || 0,
+      currentSavings: parseFloat(currentSavingsEl.value) || 0,
+      goal: parseFloat(goalEl.value) || 0,
+      categories: readCatsFromDOM()
+    };
+    let arr = [];
+    try{ arr = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }catch(e){ arr = []; }
+    arr.push(plan);
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+      alert('Plan guardado ✅');
+      loadSavedList();
+    }catch(e){
+      alert('Error guardando plan (storage lleno o bloqueado).');
+      console.error(e);
+    }
+  }
+
+  function loadPlanAtIndex(i){
+    try{
+      const arr = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      const p = arr[i];
+      if(!p) { alert('Plan no encontrado'); return; }
+      incomeEl.value = p.income || '';
+      currentSavingsEl.value = p.currentSavings || '';
+      goalEl.value = p.goal || '';
+      renderCatsFromArray(p.categories || []);
+      alert('Plan cargado ✅');
+    }catch(e){ console.error(e); alert('Error cargando plan'); }
+  }
+
+  function deletePlanAtIndex(i){
+    if(!confirm('Eliminar este plan?')) return;
+    try{
+      let arr = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      arr.splice(i,1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+      loadSavedList();
+    }catch(e){ console.error(e); alert('Error eliminando plan'); }
+  }
+
+  // clear results
+  clearBtn.addEventListener('click', ()=>{
+    resultDiv.innerHTML = 'Resultados borrados.';
+    progressFill.style.width = '0%';
+  });
+
+  // actions
+  saveBtn.addEventListener('click', savePlan);
+
+  // initial
+  init();
+  loadSavedList();
+
+})();
+</script>
+</body>
+</html>
